@@ -501,11 +501,12 @@ def format StoreCond(memacc_code, postacc_code={{ }},
         + StoreCondCompleteAcc.subst(iop)
 }};
 
-def format AtomicMemOp(memacc_code, amoop_code, postacc_code={{ }},
-        ea_code={{EA = rvSext(Rs1);}}, mem_flags=[], inst_flags=[]) {{
+let {{
+def AtomicMemOpBase(name, Name, memacc_code, amoop_code, postacc_code,
+        ea_code, mem_flags, inst_flags, base_class):
     macro_ea_code = ''
     macro_inst_flags = []
-    macro_iop = InstObjParams(name, Name, 'AtomicMemOp', macro_ea_code,
+    macro_iop = InstObjParams(name, Name, base_class, macro_ea_code,
                               macro_inst_flags)
     header_output = AtomicMemOpDeclare.subst(macro_iop)
     decoder_output = AtomicMemOpMacroConstructor.subst(macro_iop)
@@ -515,7 +516,7 @@ def format AtomicMemOp(memacc_code, amoop_code, postacc_code={{ }},
 
     rmw_mem_flags = makeList(mem_flags)
     rmw_inst_flags = makeList(inst_flags)
-    rmw_iop = InstObjParams(name, Name, 'AtomicMemOpMicro',
+    rmw_iop = InstObjParams(name, Name, base_class + 'Micro',
                             {'ea_code': ea_code,
                              'memacc_code': memacc_code,
                              'postacc_code': postacc_code,
@@ -534,4 +535,21 @@ def format AtomicMemOp(memacc_code, amoop_code, postacc_code={{ }},
     exec_output += AtomicMemOpRMWExecute.subst(rmw_iop) \
                  + AtomicMemOpRMWInitiateAcc.subst(rmw_iop) \
                  + AtomicMemOpRMWCompleteAcc.subst(rmw_iop)
+    return header_output, decoder_output, decode_block, exec_output
+}};
+
+def format AtomicMemOp(memacc_code, amoop_code, postacc_code={{ }},
+        ea_code={{EA = rvSext(Rs1);}}, mem_flags=[], inst_flags=[]) {{
+    header_output, decoder_output, decode_block, exec_output = \
+        AtomicMemOpBase(name, Name, memacc_code, amoop_code, postacc_code,
+                        ea_code, mem_flags, inst_flags, 'AtomicMemOp')
+}};
+
+// Floating-point AMOs (Zafpa). Same micro-op structure as AtomicMemOp;
+// only the base class differs, so disassembly names rd/rs2 as FP registers.
+def format AtomicFpMemOp(memacc_code, amoop_code, postacc_code={{ }},
+        ea_code={{EA = rvSext(Rs1);}}, mem_flags=[], inst_flags=[]) {{
+    header_output, decoder_output, decode_block, exec_output = \
+        AtomicMemOpBase(name, Name, memacc_code, amoop_code, postacc_code,
+                        ea_code, mem_flags, inst_flags, 'AtomicFpMemOp')
 }};

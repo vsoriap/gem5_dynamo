@@ -2253,6 +2253,39 @@ decode QUADRANT default Unknown::unknown() {
                                       }
                                   });
                 }}, mem_flags=ATOMIC_RETURN_OP);
+                0x9: AtomicFpMemOp::amofadd_h({{
+                    Fd_bits = freg(f16(Mem_uh)).v;
+                }}, {{
+                    TypedAtomicOpFunctor<uint16_t> *amo_op =
+                          new AtomicGenericOp<uint16_t>(
+                                  f16(freg(Fs2_bits)).v,
+                                  [](uint16_t* b, uint16_t a){
+                                      // Zafpa: always round to nearest
+                                      // even and leave fflags untouched.
+                                      uint_fast8_t rm = softfloat_roundingMode;
+                                      uint_fast8_t fl =
+                                          softfloat_exceptionFlags;
+                                      softfloat_roundingMode =
+                                          softfloat_round_near_even;
+                                      uint16_t mem_data = letoh(*b);
+                                      float16_t new_data =
+                                          f16_add(f16(mem_data), f16(a));
+                                      softfloat_roundingMode = rm;
+                                      softfloat_exceptionFlags = fl;
+                                      *b = htole(new_data.v);
+                                  });
+                }}, ea_code={{
+                    auto isa = dynamic_cast<RiscvISA::ISA*>(
+                        xc->tcBase()->getIsaPtr());
+                    if (!isa->reportsAllExtensions({"Zafpa", "Zfh"})) {
+                        return std::make_shared<IllegalInstFault>(
+                            "amofadd.h requires Zafpa and Zfh", machInst);
+                    }
+                    bool set_dirty = true;
+                    Fault fault = updateFPUStatus(xc, machInst, set_dirty);
+                    if (fault != NoFault) { return fault; }
+                    EA = rvSext(Rs1);
+                }}, mem_flags=ATOMIC_RETURN_OP);
                 0x8: AtomicMemOp::amoor_h({{
                     Rd_sd = Mem_sh;
                 }}, {{
@@ -2372,6 +2405,39 @@ decode QUADRANT default Unknown::unknown() {
                                       }
                                   });
                 }}, mem_flags=ATOMIC_RETURN_OP);
+                0x9: AtomicFpMemOp::amofadd_w({{
+                    Fd_bits = freg(f32(Mem_uw)).v;
+                }}, {{
+                    TypedAtomicOpFunctor<uint32_t> *amo_op =
+                          new AtomicGenericOp<uint32_t>(
+                                  f32(freg(Fs2_bits)).v,
+                                  [](uint32_t* b, uint32_t a){
+                                      // Zafpa: always round to nearest
+                                      // even and leave fflags untouched.
+                                      uint_fast8_t rm = softfloat_roundingMode;
+                                      uint_fast8_t fl =
+                                          softfloat_exceptionFlags;
+                                      softfloat_roundingMode =
+                                          softfloat_round_near_even;
+                                      uint32_t mem_data = letoh(*b);
+                                      float32_t new_data =
+                                          f32_add(f32(mem_data), f32(a));
+                                      softfloat_roundingMode = rm;
+                                      softfloat_exceptionFlags = fl;
+                                      *b = htole(new_data.v);
+                                  });
+                }}, ea_code={{
+                    auto isa = dynamic_cast<RiscvISA::ISA*>(
+                        xc->tcBase()->getIsaPtr());
+                    if (!isa->reportsAllExtensions({"Zafpa", "F"})) {
+                        return std::make_shared<IllegalInstFault>(
+                            "amofadd.w requires Zafpa and F", machInst);
+                    }
+                    bool set_dirty = true;
+                    Fault fault = updateFPUStatus(xc, machInst, set_dirty);
+                    if (fault != NoFault) { return fault; }
+                    EA = rvSext(Rs1);
+                }}, mem_flags=ATOMIC_RETURN_OP);
                 0x8: AtomicMemOp::amoor_w({{
                     Rd_sd = Mem_sw;
                 }}, {{
@@ -2439,129 +2505,168 @@ decode QUADRANT default Unknown::unknown() {
                         });
                 }}, mem_flags=ATOMIC_RETURN_OP);
             }
-            0x3: decode RVTYPE {
-                0x1: decode AMOFUNCT {
-                    0x0: AtomicMemOp::amoadd_d({{
-                        Rd_sd = Mem_sd;
-                    }}, {{
-                        TypedAtomicOpFunctor<int64_t> *amo_op =
+            0x3: decode AMOFUNCT {
+                0x9: AtomicFpMemOp::amofadd_d({{
+                    Fd_bits = freg(f64(Mem_ud)).v;
+                }}, {{
+                    TypedAtomicOpFunctor<uint64_t> *amo_op =
+                          new AtomicGenericOp<uint64_t>(
+                                  f64(freg(Fs2_bits)).v,
+                                  [](uint64_t* b, uint64_t a){
+                                      // Zafpa: always round to nearest
+                                      // even and leave fflags untouched.
+                                      uint_fast8_t rm = softfloat_roundingMode;
+                                      uint_fast8_t fl =
+                                          softfloat_exceptionFlags;
+                                      softfloat_roundingMode =
+                                          softfloat_round_near_even;
+                                      uint64_t mem_data = letoh(*b);
+                                      float64_t new_data =
+                                          f64_add(f64(mem_data), f64(a));
+                                      softfloat_roundingMode = rm;
+                                      softfloat_exceptionFlags = fl;
+                                      *b = htole(new_data.v);
+                                  });
+                }}, ea_code={{
+                    auto isa = dynamic_cast<RiscvISA::ISA*>(
+                        xc->tcBase()->getIsaPtr());
+                    if (!isa->reportsAllExtensions({"Zafpa", "D"})) {
+                        return std::make_shared<IllegalInstFault>(
+                            "amofadd.d requires Zafpa and D", machInst);
+                    }
+                    bool set_dirty = true;
+                    Fault fault = updateFPUStatus(xc, machInst, set_dirty);
+                    if (fault != NoFault) { return fault; }
+                    EA = rvSext(Rs1);
+                }}, mem_flags=ATOMIC_RETURN_OP);
+                // Integer doubleword AMOs are RV64-only.
+                default: decode RVTYPE {
+                    0x1: decode AMOFUNCT {
+                        0x0: AtomicMemOp::amoadd_d({{
+                            Rd_sd = Mem_sd;
+                        }}, {{
+                            TypedAtomicOpFunctor<int64_t> *amo_op =
+                                  new AtomicGenericOp<int64_t>(Rs2_sd,
+                                          [](int64_t* b, int64_t a){
+                                              int64_t mem_data = letoh(*b);
+                                              int64_t new_data = mem_data + a;
+                                              *b = htole(new_data);
+                                          });
+                        }}, mem_flags=ATOMIC_RETURN_OP);
+                        0x1: AtomicMemOp::amoswap_d({{
+                            Rd_sd = Mem_sd;
+                        }}, {{
+                            TypedAtomicOpFunctor<uint64_t> *amo_op =
+                                  new AtomicGenericOp<uint64_t>(Rs2_ud,
+                                          [](uint64_t* b, uint64_t a){
+                                              *b = a;
+                                          });
+                        }}, mem_flags=ATOMIC_RETURN_OP);
+                        0x2: LoadReserved::lr_d({{
+                            Rd_sd = Mem_sd;
+                        }}, mem_flags=[LLSC], xlate_flags=['LR']);
+                        0x3: StoreCond::sc_d({{
+                            Mem = Rs2;
+                        }}, {{
+                            Rd = result;
+                        }}, mem_flags=LLSC, inst_flags=IsStoreConditional);
+                        0x4: AtomicMemOp::amoxor_d({{
+                            Rd_sd = Mem_sd;
+                        }}, {{
+                            TypedAtomicOpFunctor<uint64_t> *amo_op =
+                                  new AtomicGenericOp<uint64_t>(Rs2_ud,
+                                         [](uint64_t* b, uint64_t a){
+                                             uint64_t mem_data = letoh(*b);
+                                             uint64_t new_data = mem_data ^ a;
+                                             *b = htole(new_data);
+                                         });
+                        }}, mem_flags=ATOMIC_RETURN_OP);
+                        0x5: AtomicMemOp::amocas_d({{
+                            Rd_ud = Mem_ud;
+                        }}, {{
+                            /* AMOCAS with RL semantics always run the pre-CAS
+                              fence, even if the comparison fails */
+                            TypedAtomicOpFunctor<uint64_t> *amo_op =
+                                new AtomicGeneric3Op<uint64_t>(Rd_ud, Rs2_ud,
+                                        [](uint64_t* b, uint64_t a,
+                                           uint64_t c){
+                                             uint64_t mem_data = letoh(*b);
+                                             if (a == mem_data){
+                                                 *b = htole(c);
+                                             }
+                                        });
+                        }}, mem_flags=ATOMIC_RETURN_OP);
+                        0x8: AtomicMemOp::amoor_d({{
+                            Rd_sd = Mem_sd;
+                        }}, {{
+                            TypedAtomicOpFunctor<uint64_t> *amo_op =
+                                  new AtomicGenericOp<uint64_t>(Rs2_ud,
+                                         [](uint64_t* b, uint64_t a){
+                                             uint64_t mem_data = letoh(*b);
+                                             uint64_t new_data = mem_data | a;
+                                             *b = htole(new_data);
+                                         });
+                        }}, mem_flags=ATOMIC_RETURN_OP);
+                        0xc: AtomicMemOp::amoand_d({{
+                            Rd_sd = Mem_sd;
+                        }}, {{
+                            TypedAtomicOpFunctor<uint64_t> *amo_op =
+                                  new AtomicGenericOp<uint64_t>(Rs2_ud,
+                                         [](uint64_t* b, uint64_t a){
+                                             uint64_t mem_data = letoh(*b);
+                                             uint64_t new_data = mem_data & a;
+                                             *b = htole(new_data);
+                                         });
+                        }}, mem_flags=ATOMIC_RETURN_OP);
+                        0x10: AtomicMemOp::amomin_d({{
+                            Rd_sd = Mem_sd;
+                        }}, {{
+                            TypedAtomicOpFunctor<int64_t> *amo_op =
                               new AtomicGenericOp<int64_t>(Rs2_sd,
-                                      [](int64_t* b, int64_t a){
-                                          int64_t mem_data = letoh(*b);
-                                          int64_t new_data = mem_data + a;
-                                          *b = htole(new_data);
-                                      });
-                    }}, mem_flags=ATOMIC_RETURN_OP);
-                    0x1: AtomicMemOp::amoswap_d({{
-                        Rd_sd = Mem_sd;
-                    }}, {{
-                        TypedAtomicOpFunctor<uint64_t> *amo_op =
+                                [](int64_t* b, int64_t a){
+                                    int64_t mem_data = letoh(*b);
+                                    int64_t new_data = (a < mem_data) ?
+                                                        a : mem_data;
+                                    *b = htole(new_data);
+                                });
+                        }}, mem_flags=ATOMIC_RETURN_OP);
+                        0x14: AtomicMemOp::amomax_d({{
+                            Rd_sd = Mem_sd;
+                        }}, {{
+                            TypedAtomicOpFunctor<int64_t> *amo_op =
+                              new AtomicGenericOp<int64_t>(Rs2_sd,
+                                [](int64_t* b, int64_t a){
+                                    int64_t mem_data = letoh(*b);
+                                    int64_t new_data = (a > mem_data) ?
+                                                        a : mem_data;
+                                    *b = htole(new_data);
+                                });
+                        }}, mem_flags=ATOMIC_RETURN_OP);
+                        0x18: AtomicMemOp::amominu_d({{
+                            Rd_sd = Mem_sd;
+                        }}, {{
+                            TypedAtomicOpFunctor<uint64_t> *amo_op =
                               new AtomicGenericOp<uint64_t>(Rs2_ud,
-                                      [](uint64_t* b, uint64_t a){ *b = a; });
-                    }}, mem_flags=ATOMIC_RETURN_OP);
-                    0x2: LoadReserved::lr_d({{
-                        Rd_sd = Mem_sd;
-                    }}, mem_flags=[LLSC], xlate_flags=['LR']);
-                    0x3: StoreCond::sc_d({{
-                        Mem = Rs2;
-                    }}, {{
-                        Rd = result;
-                    }}, mem_flags=LLSC, inst_flags=IsStoreConditional);
-                    0x4: AtomicMemOp::amoxor_d({{
-                        Rd_sd = Mem_sd;
-                    }}, {{
-                        TypedAtomicOpFunctor<uint64_t> *amo_op =
+                                [](uint64_t* b, uint64_t a){
+                                    uint64_t mem_data = letoh(*b);
+                                    uint64_t new_data = (a < mem_data) ?
+                                                         a : mem_data;
+                                    *b = htole(new_data);
+                                });
+                        }}, mem_flags=ATOMIC_RETURN_OP);
+                        0x1c: AtomicMemOp::amomaxu_d({{
+                            Rd_sd = Mem_sd;
+                        }}, {{
+                            TypedAtomicOpFunctor<uint64_t> *amo_op =
                               new AtomicGenericOp<uint64_t>(Rs2_ud,
-                                     [](uint64_t* b, uint64_t a){
-                                         uint64_t mem_data = letoh(*b);
-                                         uint64_t new_data = mem_data ^ a;
-                                         *b = htole(new_data);
-                                     });
-                    }}, mem_flags=ATOMIC_RETURN_OP);
-                    0x5: AtomicMemOp::amocas_d({{
-                        Rd_ud = Mem_ud;
-                    }}, {{
-                        /* AMOCAS with RL semantics always run the pre-CAS
-                          fence, even if the comparison fails */
-                        TypedAtomicOpFunctor<uint64_t> *amo_op =
-                            new AtomicGeneric3Op<uint64_t>(Rd_ud, Rs2_ud,
-                                    [](uint64_t* b, uint64_t a, uint64_t c){
-                                         uint64_t mem_data = letoh(*b);
-                                         if (a == mem_data){
-                                             *b = htole(c);
-                                         }
-                                    });
-                    }}, mem_flags=ATOMIC_RETURN_OP);
-                    0x8: AtomicMemOp::amoor_d({{
-                        Rd_sd = Mem_sd;
-                    }}, {{
-                        TypedAtomicOpFunctor<uint64_t> *amo_op =
-                              new AtomicGenericOp<uint64_t>(Rs2_ud,
-                                     [](uint64_t* b, uint64_t a){
-                                         uint64_t mem_data = letoh(*b);
-                                         uint64_t new_data = mem_data | a;
-                                         *b = htole(new_data);
-                                     });
-                    }}, mem_flags=ATOMIC_RETURN_OP);
-                    0xc: AtomicMemOp::amoand_d({{
-                        Rd_sd = Mem_sd;
-                    }}, {{
-                        TypedAtomicOpFunctor<uint64_t> *amo_op =
-                              new AtomicGenericOp<uint64_t>(Rs2_ud,
-                                     [](uint64_t* b, uint64_t a){
-                                         uint64_t mem_data = letoh(*b);
-                                         uint64_t new_data = mem_data & a;
-                                         *b = htole(new_data);
-                                     });
-                    }}, mem_flags=ATOMIC_RETURN_OP);
-                    0x10: AtomicMemOp::amomin_d({{
-                        Rd_sd = Mem_sd;
-                    }}, {{
-                        TypedAtomicOpFunctor<int64_t> *amo_op =
-                          new AtomicGenericOp<int64_t>(Rs2_sd,
-                            [](int64_t* b, int64_t a){
-                                int64_t mem_data = letoh(*b);
-                                int64_t new_data = (a < mem_data) ?
-                                                    a : mem_data;
-                                *b = htole(new_data);
-                            });
-                    }}, mem_flags=ATOMIC_RETURN_OP);
-                    0x14: AtomicMemOp::amomax_d({{
-                        Rd_sd = Mem_sd;
-                    }}, {{
-                        TypedAtomicOpFunctor<int64_t> *amo_op =
-                          new AtomicGenericOp<int64_t>(Rs2_sd,
-                            [](int64_t* b, int64_t a){
-                                int64_t mem_data = letoh(*b);
-                                int64_t new_data = (a > mem_data) ?
-                                                    a : mem_data;
-                                *b = htole(new_data);
-                            });
-                    }}, mem_flags=ATOMIC_RETURN_OP);
-                    0x18: AtomicMemOp::amominu_d({{
-                        Rd_sd = Mem_sd;
-                    }}, {{
-                        TypedAtomicOpFunctor<uint64_t> *amo_op =
-                          new AtomicGenericOp<uint64_t>(Rs2_ud,
-                            [](uint64_t* b, uint64_t a){
-                                uint64_t mem_data = letoh(*b);
-                                uint64_t new_data = (a < mem_data) ?
-                                                     a : mem_data;
-                                *b = htole(new_data);
-                            });
-                    }}, mem_flags=ATOMIC_RETURN_OP);
-                    0x1c: AtomicMemOp::amomaxu_d({{
-                        Rd_sd = Mem_sd;
-                    }}, {{
-                        TypedAtomicOpFunctor<uint64_t> *amo_op =
-                          new AtomicGenericOp<uint64_t>(Rs2_ud,
-                            [](uint64_t* b, uint64_t a){
-                                uint64_t mem_data = letoh(*b);
-                                uint64_t new_data = (a > mem_data) ?
-                                                     a : mem_data;
-                                *b = htole(new_data);
-                            });
-                    }}, mem_flags=ATOMIC_RETURN_OP);
+                                [](uint64_t* b, uint64_t a){
+                                    uint64_t mem_data = letoh(*b);
+                                    uint64_t new_data = (a > mem_data) ?
+                                                         a : mem_data;
+                                    *b = htole(new_data);
+                                });
+                        }}, mem_flags=ATOMIC_RETURN_OP);
+                    }
                 }
             }
         }

@@ -191,6 +191,9 @@ _EXTENSION_REGISTRY = {
     "Za128rs": {"implemented": False},
     "Za64rs": {"implemented": False},
     "Zaamo": {"implemented": True},
+    # Non-ratified proposal: FP atomic add amofadd.{h,w,d} (AMO funct5
+    # 01001); each width also needs its base FP extension (Zfh, F, D).
+    "Zafpa": {"implemented": True},
     "Zabha": {"implemented": True},
     "Zacas": {"implemented": False},
     "Zalasr": {"implemented": False},

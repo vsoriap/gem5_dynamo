@@ -32,6 +32,7 @@
 #include <sstream>
 #include <string>
 
+#include "arch/riscv/regs/float.hh"
 #include "arch/riscv/utility.hh"
 #include "cpu/exec_context.hh"
 #include "cpu/static_inst.hh"
@@ -142,6 +143,36 @@ AtomicMemOpMicro::generateDisassembly(
     std::stringstream ss;
     ss << mnemonic << ' ' << registerName(intRegClass[machInst.rd]) << ", "
        << registerName(intRegClass[machInst.rs2]) << ", ("
+       << registerName(intRegClass[machInst.rs1]) << ')';
+    return ss.str();
+}
+
+// Floating-point AMOs (Zafpa)
+std::string
+AtomicFpMemOp::generateDisassembly(Addr pc,
+                                   const loader::SymbolTable *symtab) const
+{
+    std::stringstream ss;
+    ss << mnemonic;
+    if (machInst.aq || machInst.rl)
+        ss << '_';
+    if (machInst.aq)
+        ss << "aq";
+    if (machInst.rl)
+        ss << "rl";
+    ss << ' ' << registerName(floatRegClass[machInst.rd]) << ", "
+       << registerName(floatRegClass[machInst.rs2]) << ", ("
+       << registerName(intRegClass[machInst.rs1]) << ')';
+    return ss.str();
+}
+
+std::string
+AtomicFpMemOpMicro::generateDisassembly(
+    Addr pc, const loader::SymbolTable *symtab) const
+{
+    std::stringstream ss;
+    ss << mnemonic << ' ' << registerName(floatRegClass[machInst.rd]) << ", "
+       << registerName(floatRegClass[machInst.rs2]) << ", ("
        << registerName(intRegClass[machInst.rs1]) << ')';
     return ss.str();
 }

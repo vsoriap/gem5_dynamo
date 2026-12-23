@@ -117,6 +117,27 @@ class AtomicMemOpMicro : public RiscvMicroInst
         Addr pc, const loader::SymbolTable *symtab) const override;
 };
 
+// Floating-point AMOs (Zafpa): rd and rs2 are FP registers.
+class AtomicFpMemOp : public AtomicMemOp
+{
+  protected:
+    using AtomicMemOp::AtomicMemOp;
+
+    std::string
+    generateDisassembly(Addr pc,
+                        const loader::SymbolTable *symtab) const override;
+};
+
+class AtomicFpMemOpMicro : public AtomicMemOpMicro
+{
+  protected:
+    using AtomicMemOpMicro::AtomicMemOpMicro;
+
+    std::string
+    generateDisassembly(Addr pc,
+                        const loader::SymbolTable *symtab) const override;
+};
+
 /**
  * A generic atomic op class
  */
